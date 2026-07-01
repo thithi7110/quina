@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package like.v1;
+
+import "google/api/annotations.proto";
+
+// Like は「誰がどの物件にいいねしたか」を表す。
+message Like {
+  string property_id = 1;
+  string user_id = 2;
+  string created_at = 3;
+}
+
+message ToggleLikeRequest {
+  string property_id = 1;
+  string user_id = 2;
+}
+
+message ToggleLikeResponse {
+  // トグル後の状態（true=いいね済み）。
+  bool liked = 1;
+  // 物件の現在のいいね総数。
+  int64 like_count = 2;
+}
+
+message ListLikesRequest {
+  string property_id = 1;
+}
+
+message ListLikesResponse {
+  repeated Like likes = 1;
+  int64 like_count = 2;
+}
+
+// LikeService はいいねのトグルと一覧を提供する。
+service LikeService {
+  rpc ToggleLike(ToggleLikeRequest) returns (ToggleLikeResponse) {
+    option (google.api.http) = {
+      post: "/v1/properties/{property_id}/likes/toggle"
+      body: "*"
+    };
+  }
+  rpc ListLikes(ListLikesRequest) returns (ListLikesResponse) {
+    option (google.api.http) = {get: "/v1/properties/{property_id}/likes"};
+  }
+}

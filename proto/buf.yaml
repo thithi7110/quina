@@ -1,0 +1,15 @@
+version: v2
+modules:
+  - path: .
+deps:
+  - buf.build/googleapis/googleapis
+lint:
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_VERSION_SUFFIX
+    # realtime はハンドオーバ定義どおり stream PropertyEvent を返すため除外。
+    - RPC_RESPONSE_STANDARD_NAME
+breaking:
+  use:
+    - FILE

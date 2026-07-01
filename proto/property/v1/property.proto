@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package property.v1;
+
+import "google/api/annotations.proto";
+
+// PropertyStatus は物件の契約状況を表す。
+enum PropertyStatus {
+  PROPERTY_STATUS_UNSPECIFIED = 0;
+  PROPERTY_STATUS_VACANT = 1;     // 空き
+  PROPERTY_STATUS_ACTIVE = 2;     // 契約中
+  PROPERTY_STATUS_COMPLETED = 3;  // 契約完了
+}
+
+// Property は賃貸物件を表す。
+message Property {
+  string id = 1;
+  string name = 2;
+  string address = 3;
+  string owner_name = 4;
+  string phone_number = 5;
+  PropertyStatus status = 6;
+  double latitude = 7;
+  double longitude = 8;
+  int64 like_count = 9;
+  string created_at = 10;
+  string updated_at = 11;
+}
+
+// 地図ドラッグでの矩形絞り込み用の境界。
+message Bounds {
+  double min_latitude = 1;
+  double max_latitude = 2;
+  double min_longitude = 3;
+  double max_longitude = 4;
+}
+
+message ListPropertiesRequest {
+  // 状況での絞り込み（未指定なら全件）。
+  PropertyStatus status = 1;
+  // 地図ドラッグでの矩形絞り込み（任意）。
+  Bounds bounds = 2;
+  // フリーワード検索（物件名・住所）。
+  string keyword = 3;
+}
+
+message ListPropertiesResponse {
+  repeated Property properties = 1;
+}
+
+message GetPropertyRequest {
+  string id = 1;
+}
+
+message GetPropertyResponse {
+  Property property = 1;
+}
+
+message CreatePropertyRequest {
+  string name = 1;
+  string address = 2;
+  string owner_name = 3;
+  string phone_number = 4;
+  PropertyStatus status = 5;
+  double latitude = 6;
+  double longitude = 7;
+}
+
+message CreatePropertyResponse {
+  Property property = 1;
+}
+
+message UpdatePropertyRequest {
+  string id = 1;
+  string name = 2;
+  string address = 3;
+  string owner_name = 4;
+  string phone_number = 5;
+  PropertyStatus status = 6;
+  double latitude = 7;
+  double longitude = 8;
+}
+
+message UpdatePropertyResponse {
+  Property property = 1;
+}
+
+message DeletePropertyRequest {
+  string id = 1;
+}
+
+message DeletePropertyResponse {}
+
+// PropertyService は物件のCRUDを提供する。
+service PropertyService {
+  rpc ListProperties(ListPropertiesRequest) returns (ListPropertiesResponse) {
+    option (google.api.http) = {get: "/v1/properties"};
+  }
+  rpc GetProperty(GetPropertyRequest) returns (GetPropertyResponse) {
+    option (google.api.http) = {get: "/v1/properties/{id}"};
+  }
+  rpc CreateProperty(CreatePropertyRequest) returns (CreatePropertyResponse) {
+    option (google.api.http) = {
+      post: "/v1/properties"
+      body: "*"
+    };
+  }
+  rpc UpdateProperty(UpdatePropertyRequest) returns (UpdatePropertyResponse) {
+    option (google.api.http) = {
+      put: "/v1/properties/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteProperty(DeletePropertyRequest) returns (DeletePropertyResponse) {
+    option (google.api.http) = {delete: "/v1/properties/{id}"};
+  }
+}

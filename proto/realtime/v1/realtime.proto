@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package realtime.v1;
+
+// EventType はリアルタイムイベントの種別。
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  EVENT_TYPE_LIKE = 1;          // いいね数の変化
+  EVENT_TYPE_VIEW_COUNT = 2;    // 閲覧者数の変化
+}
+
+// PropertyEvent は特定物件で発生したリアルタイムイベント。
+message PropertyEvent {
+  EventType type = 1;
+  string property_id = 2;
+  // EVENT_TYPE_LIKE のときのいいね総数。
+  int64 like_count = 3;
+  // EVENT_TYPE_VIEW_COUNT のときの現在の閲覧者数。
+  int64 view_count = 4;
+  string occurred_at = 5;
+}
+
+message SubscribePropertyRequest {
+  string property_id = 1;
+  // 閲覧者数カウント用のクライアント識別子。
+  string client_id = 2;
+}
+
+// RealtimeService は物件単位のイベントストリームを配信する。
+service RealtimeService {
+  rpc SubscribeProperty(SubscribePropertyRequest) returns (stream PropertyEvent);
+}

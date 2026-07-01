@@ -1,0 +1,126 @@
+name: quina
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quina
+      POSTGRES_PASSWORD: quina
+      POSTGRES_DB: quina
+    ports:
+      # ホスト側は 15432（他プロジェクトの PostgreSQL と衝突しないように）。コンテナ間は 5432。
+      - "15432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quina -d quina"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Google Cloud Pub/Sub エミュレータ（ローカル専用）
+  pubsub:
+    image: gcr.io/google.com/cloudsdktool/cloud-sdk:emulators
+    command: >
+      gcloud beta emulators pubsub start
+      --project=quina-local
+      --host-port=0.0.0.0:8085
+    ports:
+      - "8085:8085"
+    healthcheck:
+      # 接続できれば（HTTPステータスが何であれ）OK。接続拒否時のみ失敗扱い。
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8085 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+  property-service:
+    build:
+      context: .
+      dockerfile: build/Dockerfile
+      args:
+        CMD_PATH: ./services/property-service
+    environment:
+      PORT: "8081"
+      DATABASE_URL: postgres://quina:quina@postgres:5432/quina?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+
+  like-service:
+    build:
+      context: .
+      dockerfile: build/Dockerfile
+      args:
+        CMD_PATH: ./services/like-service
+    environment:
+      PORT: "8082"
+      DATABASE_URL: postgres://quina:quina@postgres:5432/quina?sslmode=disable
+      PUBSUB_PROJECT_ID: quina-local
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+      LIKE_EVENTS_TOPIC: like-events
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pubsub:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+
+  realtime-service:
+    build:
+      context: .
+      dockerfile: build/Dockerfile
+      args:
+        CMD_PATH: ./services/realtime-service
+    environment:
+      PORT: "8083"
+      PUBSUB_PROJECT_ID: quina-local
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+      LIKE_EVENTS_TOPIC: like-events
+      VIEW_EVENTS_TOPIC: view-events
+    depends_on:
+      pubsub:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+
+  gateway:
+    build:
+      context: .
+      dockerfile: build/Dockerfile
+      args:
+        CMD_PATH: ./gateway
+    environment:
+      PORT: "8080"
+      PROPERTY_SERVICE_ADDR: property-service:8081
+      LIKE_SERVICE_ADDR: like-service:8082
+    depends_on:
+      - property-service
+      - like-service
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      # ブラウザから叩くため localhost ポートを指定。
+      NEXT_PUBLIC_GATEWAY_URL: http://localhost:8080
+      NEXT_PUBLIC_REALTIME_URL: http://localhost:8083
+      PORT: "3110"
+    ports:
+      - "3110:3110"
+    depends_on:
+      - gateway
+      - realtime-service
+    profiles:
+      - full
+
+volumes:
+  postgres-data:
