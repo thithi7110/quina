@@ -4,15 +4,18 @@
 
 > 📖 **技術キャッチアップ用の教科書**: [docs/textbook.md](docs/textbook.md) — この構成で使う
 > 技術（gRPC / Buf / grpc-gateway / Pub/Sub / SSE）を、実コードを教材に体系的に学べます。
+> ![alt text](image.png)
 
 ## 機能
 
 **管理者**
-- 物件のCRUD（物件名・住所・持ち主・電話番号・状況）
+
+- 物件の CRUD（物件名・住所・持ち主・電話番号・状況）
 - 地図上に物件を配置・表示
 - 物件ごとのいいね数・いいねユーザー一覧の確認
 
 **一般ユーザー**
+
 - 物件一覧（状況での絞り込み・フリーワード検索・地図ドラッグでの範囲絞り込み）
 - 物件閲覧者数のリアルタイム表示
 - いいね（他ユーザーにリアルタイム反映）
@@ -42,17 +45,17 @@ grpc-gateway (Cloud Run)    │
 
 ## 技術スタック
 
-| レイヤー | 技術 |
-|---------|------|
-| フロント | Next.js (Pages Router) + TypeScript + styled-components + Leaflet |
-| API変換 | grpc-gateway（HTTP/JSON → gRPC） |
-| バックエンド | Go + gRPC（property-service / like-service / realtime-service） |
-| proto管理 | Buf |
-| リアルタイム | Google Cloud Pub/Sub + SSE |
-| DB | PostgreSQL（ローカルは Docker、本番は Cloud SQL） |
-| ローカル | Docker Compose（Pub/Sub エミュレータ含む） |
-| 本番 | Cloud Run + Vercel |
-| CI/CD | GitHub Actions |
+| レイヤー     | 技術                                                              |
+| ------------ | ----------------------------------------------------------------- |
+| フロント     | Next.js (Pages Router) + TypeScript + styled-components + Leaflet |
+| API 変換     | grpc-gateway（HTTP/JSON → gRPC）                                  |
+| バックエンド | Go + gRPC（property-service / like-service / realtime-service）   |
+| proto 管理   | Buf                                                               |
+| リアルタイム | Google Cloud Pub/Sub + SSE                                        |
+| DB           | PostgreSQL（ローカルは Docker、本番は Cloud SQL）                 |
+| ローカル     | Docker Compose（Pub/Sub エミュレータ含む）                        |
+| 本番         | Cloud Run + Vercel                                                |
+| CI/CD        | GitHub Actions                                                    |
 
 ## ディレクトリ構成
 
